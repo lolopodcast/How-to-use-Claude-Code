@@ -34,11 +34,11 @@
     .dark ::-webkit-scrollbar-thumb { background: #475569; }
   </style>
 </head>
-<body class="overflow-hidden">
+<body class="overflow-hidden bg-slate-50 dark:bg-slate-900 transition-colors duration-300">
   <div id="root"></div>
 
   <script type="text/babel">
-    const { useState, useEffect, useRef } = React;
+    const { useState, useEffect, useRef, useCallback } = React;
 
     // --- SVG Icons Components ---
     const IconMenu = ({className}) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>;
@@ -57,8 +57,9 @@
     const IconLightbulb = ({className}) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1.3.5 2.6 1.5 3.5.8.8 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>;
     const IconCheckCircle2 = ({className}) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>;
     const IconBookOpen = ({className}) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>;
+    const IconZap = ({className}) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>;
 
-    // --- 資料源 (含 Terminology) ---
+    // --- 資料源 (全面對齊 PDF 缺失細節與 Key Takeaway) ---
     const courseData = [
       {
         id: 'intro',
@@ -66,6 +67,10 @@
         intro: {
           zh: 'Anthropic 內部團隊正透過 Claude Code 徹底轉變工作流程。它不僅讓開發者能處理更複雜的架構，更賦能非技術人員跨越技能門檻，自主建構自動化任務與應用程式。本報告深度訪談了 10 大核心部門的超級使用者 (Power Users)，揭示了其實戰應用、商業衝擊與最佳實踐。',
           en: 'Anthropic\'s internal teams are transforming their workflows with Claude Code, enabling developers and non-technical staff to tackle complex projects, automate tasks, and bridge skill gaps. Through interviews with power users across 10 departments, this report reveals their main use cases, impact, and top tips.'
+        },
+        keyTakeaway: {
+          zh: '跨域賦能：AI 工具已從「工程師專屬資產」轉變為「全企業賦能的超級基礎設施」。',
+          en: 'Cross-Domain Empowerment: AI tools evolved from "engineer-exclusive assets" to an "enterprise-wide super-infrastructure".'
         },
         useCases: [], impacts: [], tips: [],
         terminologies: [
@@ -82,11 +87,15 @@
           zh: '資料基礎架構團隊負責組織全公司的商業數據。他們運用 Claude Code 自動化例行性數據工程、排解複雜的基礎設施問題，並建立讓非技術人員能獨立操作的自動化流程。',
           en: 'The Data Infrastructure team organizes all business data. They use Claude Code for automating routine data engineering tasks, troubleshooting complex infrastructure issues, and creating documented workflows for independent access.'
         },
+        keyTakeaway: {
+          zh: '將基礎設施除錯與資料管線的控制權，安全且高效地交予非技術人員。',
+          en: 'Safely and efficiently handing control of infra debugging and data pipelines to non-technical staff.'
+        },
         useCases: [
           { zh: '透過儀表板截圖，引導修復 Kubernetes 叢集與 IP 耗盡問題。', en: 'Kubernetes debugging using dashboard screenshots to resolve IP exhaustion.' },
           { zh: '協助財務團隊將純文字描述轉化為全自動執行的數據工作流。', en: 'Translating plain text into fully automated data workflows for the finance team.' },
           { zh: '取代傳統數據目錄，協助新進人員快速導覽龐大程式碼庫與資料管線相依性。', en: 'Replacing traditional catalogs to help new hires navigate massive codebases and pipeline dependencies.' },
-          { zh: '跨實例 (Multiple Instances) 的平行任務管理，維持長效專案的完整上下文。', en: 'Parallel task management across multiple instances without losing context.' }
+          { zh: '跨實例的平行任務管理，維持長效專案上下文；並在任務結束時自動更新 Claude.md 文件以優化流程。', en: 'Parallel task management across instances, and end-of-session documentation updates summarizing work to refine Claude.md.' }
         ],
         impacts: [
           { zh: '無需動用網路專家即可解決底層基礎設施問題。', en: 'Resolved infrastructure problems without specialized network expertise.' },
@@ -95,11 +104,12 @@
         ],
         tips: [
           { zh: '撰寫詳細的 Claude.md 文件以規範工作流與工具預期。', en: 'Write detailed Claude.md files to define workflows and expectations.' },
-          { zh: '處理敏感數據時，優先使用 MCP 伺服器而非 CLI 以強化資安管控。', en: 'Use MCP servers instead of CLI for better security control over sensitive data.' }
+          { zh: '處理敏感數據時，優先使用 MCP 伺服器而非 CLI 以強化資安管控。', en: 'Use MCP servers instead of CLI for better security control over sensitive data.' },
+          { zh: '舉辦團隊使用分享會，展示各自的工作流以傳播最佳實踐。', en: 'Share team usage sessions to spread best practices and discover new workflows.' }
         ],
         terminologies: [
-          { name: { zh: 'Kubernetes (K8s)', en: 'Kubernetes (K8s)' }, def: { zh: '用於自動部署、擴充和管理容器化應用程式的開源系統。', en: 'Open-source system for automating deployment and management of containerized apps.' } },
-          { name: { zh: '模型上下文協定', en: 'MCP' }, def: { zh: '規範 AI 模型如何安全存取企業內部資料的標準協定。', en: 'Standard protocol for AI models to securely access internal data.' } },
+          { name: { zh: 'Kubernetes', en: 'Kubernetes' }, def: { zh: '用於自動部署、擴充和管理容器化應用程式的系統。', en: 'System for automating deployment and management of containerized apps.' } },
+          { name: { zh: 'MCP 伺服器', en: 'MCP Server' }, def: { zh: '規範 AI 模型如何安全存取企業內部資料的標準協定。', en: 'Standard protocol for AI models to securely access internal data.' } },
           { name: { zh: '資料管線', en: 'Data Pipeline' }, def: { zh: '自動將原始數據轉換為可用資訊的一系列處理步驟。', en: 'Automated steps processing raw data into usable information.' } },
           { name: { zh: 'Claude.md', en: 'Claude.md' }, def: { zh: '專案內引導 AI 了解架構與開發規範的核心文件。', en: 'Core file guiding AI on project architecture and coding standards.' } }
         ]
@@ -111,25 +121,30 @@
           zh: 'Claude Code 開發團隊運用自家的產品來擴展企業級功能與代理迴圈 (Agentic Loop)。他們根據任務的關鍵程度，靈活切換非同步的自動化產出與同步的深度協作。',
           en: 'The Claude Code team uses their own product to expand enterprise capabilities and agentic loop functionalities, flexibly switching between asynchronous automation and synchronous collaboration based on task criticality.'
         },
+        keyTakeaway: {
+          zh: '透過自動接受模式快速建立原型，並在核心功能上保持同步監督。',
+          en: 'Rapid prototyping via auto-accept mode while keeping synchronous oversight on core features.'
+        },
         useCases: [
-          { zh: '啟用「自動接受模式 (Auto-accept mode)」進行快速原型設計與連續迭代。', en: 'Fast prototyping with auto-accept mode for continuous autonomous iteration.' },
+          { zh: '啟用「自動接受模式」進行快速原型設計與連續迭代。', en: 'Fast prototyping with auto-accept mode for continuous autonomous iteration.' },
           { zh: '透過高階指令引導，進行核心商業邏輯的同步編程與即時監督。', en: 'Synchronous coding for core business logic features with detailed prompts.' },
-          { zh: '自動化測試生成與拉取請求 (Pull Request) 的常規錯誤修復。', en: 'Test generation and automated bug fixes for Pull Request comments.' },
-          { zh: '在不熟悉的 Monorepo 架構中進行程式碼探索與系統理解。', en: 'Codebase exploration and comprehension in unfamiliar monorepo architectures.' }
+          { zh: '建置複雜功能 (如 Vim 模式)，其中約 70% 的最終實作由 Claude 自主完成。', en: 'Building complex features (like Vim mode), with roughly 70% of implementation done autonomously.' },
+          { zh: '自動化測試生成、常規錯誤修復與陌生的 Monorepo 程式碼探索。', en: 'Test generation, automated bug fixes, and exploration in unfamiliar monorepo architectures.' }
         ],
         impacts: [
-          { zh: '成功交付複雜功能 (如 Vim 模式)，其中 70% 程式碼由 Claude 自主撰寫。', en: 'Implemented complex features (like Vim mode) with 70% code written autonomously.' },
-          { zh: '自動化測試與除錯大幅提升了開發速率 (Development Velocity) 與程式碼品質。', en: 'Improved development velocity and code quality through automated testing.' }
+          { zh: '成功交付複雜功能，大幅減少手動撰寫樣板程式碼的時間。', en: 'Implemented complex features, significantly reducing manual boilerplate coding time.' },
+          { zh: '自動化測試與除錯大幅提升了開發速率 (Velocity) 與程式碼品質。', en: 'Improved development velocity and code quality through automated testing.' }
         ],
         tips: [
           { zh: '建立自我驗證迴圈 (Self-sufficient loops)，讓 AI 自動執行建置與測試來修正錯誤。', en: 'Create self-sufficient loops allowing Claude to run builds and tests to verify work.' },
-          { zh: '培養任務分類直覺：邊緣功能非同步處理，核心邏輯則需同步監督。', en: 'Develop task classification intuition: async for peripheral features, sync for core logic.' }
+          { zh: '培養任務分類直覺：邊緣功能非同步處理，核心邏輯需同步監督。', en: 'Develop task classification intuition: async for peripheral features, sync for core logic.' },
+          { zh: '提供清晰詳細的提示詞，尤其在處理名稱相似的元件時需極度具體。', en: 'Form clear, detailed prompts, especially for components with similar names.' }
         ],
         terminologies: [
-          { name: { zh: '自動接受模式', en: 'Auto-accept Mode' }, def: { zh: '讓 AI 連續自主執行與測試，無需人類每步確認的模式。', en: 'Mode allowing AI to execute and test autonomously without human step-by-step confirmation.' } },
+          { name: { zh: '自動接受模式', en: 'Auto-accept Mode' }, def: { zh: '讓 AI 連續自主執行與測試，無需人類每步確認。', en: 'Mode allowing AI to execute and test autonomously without human confirmation.' } },
           { name: { zh: '代理迴圈', en: 'Agentic Loop' }, def: { zh: 'AI 自主規劃、執行、反饋並修正的任務循環。', en: 'Cycle where AI autonomously plans, executes, feedbacks, and corrects.' } },
-          { name: { zh: '單一程式碼庫', en: 'Monorepo' }, def: { zh: '將多個專案存放在同一個版本控制儲存庫中的軟體開發策略。', en: 'Software dev strategy storing multiple projects in a single repository.' } },
-          { name: { zh: '拉取請求', en: 'Pull Request (PR)' }, def: { zh: '開發者提交程式碼變更，請求合併至主分支的流程。', en: 'Process of submitting code changes to be merged into the main branch.' } }
+          { name: { zh: 'Monorepo', en: 'Monorepo' }, def: { zh: '將多個專案存放在同一個版本控制儲存庫的策略。', en: 'Software dev strategy storing multiple projects in a single repository.' } },
+          { name: { zh: '拉取請求', en: 'Pull Request' }, def: { zh: '開發者提交程式碼變更，請求合併至主分支的流程。', en: 'Process of submitting code changes to be merged into the main branch.' } }
         ]
       },
       {
@@ -139,11 +154,15 @@
           zh: '資安工程團隊專注於軟體開發生命週期與供應鏈安全。他們深度整合 Claude Code 進行漏洞排查、架構審查，將資安防護從被動回應轉向主動防禦。',
           en: 'Focusing on SDLC and supply chain security, the team extensively uses Claude Code for vulnerability triaging and architecture review, shifting from reactive to proactive defense.'
         },
+        keyTakeaway: {
+          zh: '將資安審查與基礎設施除錯從被動耗時的工作轉為主動防禦機制。',
+          en: 'Transforming security review and infra debugging from reactive chores to proactive defense mechanisms.'
+        },
         useCases: [
           { zh: '載入堆疊追蹤 (Stack Traces) 進行複雜的基礎設施除錯與控制流分析。', en: 'Complex infrastructure debugging by feeding stack traces to trace control flow.' },
           { zh: '針對需資安核准的 Terraform 變更進行風險分析與程式碼審查。', en: 'Terraform code review and risk analysis for security approvals.' },
-          { zh: '將多源文件自動合成 (Synthesis) 為系統維運手冊 (Runbooks) 與除錯指南。', en: 'Synthesizing documentation into markdown runbooks and troubleshooting guides.' },
-          { zh: '落實測試驅動開發 (TDD)：由偽代碼 (Pseudocode) 引導至可靠的測試覆蓋。', en: 'Test-driven development (TDD) workflow starting from pseudocode.' }
+          { zh: '將多源文件自動合成 (Synthesis) 為系統維運手冊與除錯指南。', en: 'Synthesizing documentation into markdown runbooks and troubleshooting guides.' },
+          { zh: '克服上下文切換障礙，透過讀寫 Markdown 規格書在數天內完成專案入職。', en: 'Context switching and project onboarding by writing and reviewing specs in markdown.' }
         ],
         impacts: [
           { zh: '事件解決時間大幅縮短：需 15 分鐘的程式碼掃描現僅需 5 分鐘。', en: 'Reduced incident resolution time: 15-min manual scans now take 5 mins.' },
@@ -151,13 +170,14 @@
         ],
         tips: [
           { zh: '大量使用自訂的斜線指令 (Slash commands) 來簡化重複性資安工作流。', en: 'Use custom slash commands extensively to streamline specific security workflows.' },
-          { zh: '「讓 Claude 先開口」：指示其自主提交進度並定期檢查，而非單點提問。', en: 'Let Claude talk first: tell it to commit work as it goes for comprehensive solutions.' }
+          { zh: '「讓 Claude 先開口」：指示其自主提交進度並定期檢查，而非單點提問。', en: 'Let Claude talk first: tell it to commit work as it goes for comprehensive solutions.' },
+          { zh: '利用其強大的文件綜合能力，提供格式範例來產生可立即使用的除錯指南。', en: 'Leverage documentation synthesis by providing formatting preferences for runbooks.' }
         ],
         terminologies: [
           { name: { zh: '堆疊追蹤', en: 'Stack Trace' }, def: { zh: '程式崩潰時記錄的函式呼叫路徑，用於快速定位錯誤。', en: 'Report of active stack frames at a point in time, used for debugging.' } },
-          { name: { zh: 'Terraform', en: 'Terraform' }, def: { zh: '一種基礎設施即代碼 (IaC) 的開源工具，用於安全地構建基礎設施。', en: 'An open-source Infrastructure as Code (IaC) tool for building infrastructure safely.' } },
+          { name: { zh: 'Terraform', en: 'Terraform' }, def: { zh: '一種基礎設施即代碼 (IaC) 工具，用於安全構建基礎設施。', en: 'An Infrastructure as Code (IaC) tool for building infrastructure safely.' } },
           { name: { zh: '維運手冊', en: 'Runbook' }, def: { zh: '編譯好的常規維運程序與系統排障指南。', en: 'Compilation of routine operational procedures and troubleshooting guides.' } },
-          { name: { zh: '測試驅動開發', en: 'TDD' }, def: { zh: '先寫測試案例，再寫實作程式碼的軟體開發方法。', en: 'Software development process relying on writing tests before implementation.' } }
+          { name: { zh: '測試驅動', en: 'TDD' }, def: { zh: '先寫測試案例，再寫實作程式碼的軟體開發方法。', en: 'Software development process relying on writing tests before implementation.' } }
         ]
       },
       {
@@ -167,11 +187,15 @@
           zh: '推論團隊管理 AI 模型的底層記憶體系統與效能。對於新接觸機器學習領域的成員，Claude Code 成為填補知識落差、加速架構開發的終極輔助工具。',
           en: 'The Inference team manages the memory system for AI models. For members new to machine learning, Claude Code bridges the knowledge gap and accelerates architecture development.'
         },
+        keyTakeaway: {
+          zh: '大幅縮短理解複雜底層記憶體系統與機器學習概念的學習曲線。',
+          en: 'Drastically shortening the learning curve for complex ML concepts and memory systems.'
+        },
         useCases: [
           { zh: '快速尋找特定功能呼叫的關聯檔案，加速程式碼庫理解與入職。', en: 'Codebase comprehension and fast file navigation during onboarding.' },
           { zh: '自動生成包含邊界案例 (Edge Cases) 的高覆蓋率單元測試。', en: 'Unit test generation with comprehensive edge case coverage.' },
           { zh: '機器學習概念的深度解析與特定模型設定說明。', en: 'Explanation of machine learning concepts and model-specific functions.' },
-          { zh: '跨程式語言 (如轉換為 Rust) 的邏輯翻譯與測試腳本實作。', en: 'Cross-language code translation (e.g., to Rust) for testing functionality.' }
+          { zh: '指令召回與跨語言邏輯翻譯 (如轉換為 Rust)，快速獲取精確語法。', en: 'Command recall, Kubernetes management, and cross-language translation (e.g., to Rust).' }
         ],
         impacts: [
           { zh: 'ML 概念研究時間減少 80% (從一小時的搜尋縮短至 10-20 分鐘)。', en: 'Accelerated ML learning: research time reduced by 80% (from 1hr to 10-20 mins).' },
@@ -179,6 +203,7 @@
         ],
         tips: [
           { zh: '優先測試 AI 的知識庫能力，確認其回覆速度與準確度優於傳統搜尋。', en: 'Test knowledge base functionality first to ensure it outperforms Google search.' },
+          { zh: '從指示程式碼生成開始，驗證正確性以建立對工具的信任。', en: 'Start with code generation and verify correctness to build trust in capabilities.' },
           { zh: '將撰寫單元測試交由 AI 處理，釋放日常開發的認知負擔。', en: 'Use it for test writing to relieve mental pressure while maintaining quality.' }
         ],
         terminologies: [
@@ -190,18 +215,23 @@
       },
       {
         id: 'data_science',
-        title: { zh: '5. 資料科學與視覺化 (Data Science & Visualization)', en: '5. Data Science & Visualization' },
+        title: { zh: '5. 資料科學與視覺化 (Data Science)', en: '5. Data Science & Visualization' },
         intro: {
           zh: '資料科學與 ML 工程團隊需要精密的視覺化工具來評估模型表現。透過 Claude Code，他們能在不具備全端開發背景的情況下，打造出企業級的數據分析應用。',
           en: 'Data Science and ML Engineering teams need sophisticated visualization tools. Claude Code enables them to build production-quality analytics dashboards without being full-stack developers.'
         },
+        keyTakeaway: {
+          zh: '賦能資料科學家突破全端技術壁壘，獨立完成複雜的互動式視覺化工具。',
+          en: 'Empowering data scientists to bypass full-stack barriers and autonomously build complex visualizations.'
+        },
         useCases: [
           { zh: '從零建構超過 5,000 行的 JavaScript/TypeScript 互動式 React 儀表板。', en: 'Building complex 5,000-line JS/TS React dashboard applications from scratch.' },
+          { zh: '建立常駐型 React 數據儀表板，取代傳統的一次性 Jupyter notebooks。', en: 'Creating persistent React analytics dashboards instead of throwaway Jupyter notebooks.' },
           { zh: '處理複雜的程式碼衝突解決與半複雜的檔案重構任務。', en: 'Handling repetitive refactoring tasks and complex merge conflicts.' },
           { zh: '在完全陌生的程式碼庫中，進行「零相依性 (Zero-dependency)」的任務委派。', en: 'Zero-dependency task delegation in completely unfamiliar codebases.' }
         ],
         impacts: [
-          { zh: '從「拋棄式 Jupyter Notebooks」升級為可重複使用的常駐型 React 分析工具。', en: 'Shifted from throwaway notebooks to persistent React analytics dashboards.' },
+          { zh: '從「拋棄式 Notebooks」升級為可重複使用的常駐型分析工具。', en: 'Shifted from throwaway notebooks to persistent React analytics dashboards.' },
           { zh: '實現 2-4 倍的常規任務時間節省，大幅加速模型評估週期。', en: 'Achieved 2-4x time savings on routine tasks, accelerating evaluation cycles.' }
         ],
         tips: [
@@ -210,8 +240,8 @@
         ],
         terminologies: [
           { name: { zh: 'TypeScript', en: 'TypeScript' }, def: { zh: '加上了靜態型別定義的 JavaScript 擴充語言。', en: 'A strongly typed programming language that builds on JavaScript.' } },
-          { name: { zh: 'Jupyter Notebook', en: 'Jupyter Notebook' }, def: { zh: '常被資料科學家使用，可結合程式碼與文字說明的互動介面。', en: 'Interactive computing environment blending code and rich text.' } },
-          { name: { zh: '零相依性', en: 'Zero-dependency' }, def: { zh: '無需預先了解專案架構與相依套件，直接委派 AI 處理任務。', en: 'Delegating tasks directly to AI without needing prior project setup knowledge.' } },
+          { name: { zh: 'Jupyter Notebook', en: 'Jupyter' }, def: { zh: '常被資料科學家使用，可結合程式碼與說明的介面。', en: 'Interactive computing environment blending code and rich text.' } },
+          { name: { zh: '零相依性', en: 'Zero-dependency' }, def: { zh: '無需預先了解專案架構，直接委派 AI 處理任務。', en: 'Delegating tasks directly to AI without prior project knowledge.' } },
           { name: { zh: '程式碼重構', en: 'Refactoring' }, def: { zh: '在不改變軟體外在行為的前提下，改善其內部結構。', en: 'Improving the internal structure of code without changing external behavior.' } }
         ]
       },
@@ -222,14 +252,19 @@
           zh: 'API 團隊負責將 PDF 解析、網頁搜尋等外部知識導入 Claude。面對龐大且持續變動的架構，Claude Code 成為他們理解系統互動與架構導航的首要指南。',
           en: 'The API team works on features bringing external knowledge into Claude. Working across complex codebases, Claude Code serves as their guide for system architecture and navigation.'
         },
+        keyTakeaway: {
+          zh: '作為接觸未知程式碼的首站，賦予工程師獨立除錯的跨域自信。',
+          en: 'Serving as the first stop for unfamiliar code, granting engineers cross-domain debugging confidence.'
+        },
         useCases: [
-          { zh: '作為任務的「首站 (First stop)」，自動盤點錯誤修復與功能開發的關聯檔案。', en: 'First-step workflow planning to identify files for bug fixes or features.' },
+          { zh: '作為任務的「首站」，自動盤點錯誤修復與功能開發的關聯檔案。', en: 'First-step workflow planning to identify files for bug fixes or features.' },
+          { zh: '消除切換上下文的負擔，直接在編輯器內提問，無需複製貼上至網頁版。', en: 'Eliminating context-switching overhead by asking directly in Claude Code without copying files.' },
           { zh: '在不熟悉的程式碼區塊中進行獨立除錯，減少對資深同事的依賴。', en: 'Independent debugging across unfamiliar parts of the codebase.' },
-          { zh: '透過狗食測試 (Dogfooding) 自動使用最新模型快照，即時驗證迭代品質。', en: 'Model iteration testing through dogfooding latest research snapshots.' }
+          { zh: '透過狗食測試 (Dogfooding) 自動使用最新模型快照，即時驗證品質。', en: 'Model iteration testing through dogfooding latest research snapshots.' }
         ],
         impacts: [
-          { zh: '消除在瀏覽器與編輯器間複製貼上的「上下文切換 (Context-switching)」負擔。', en: 'Eliminated context-switching overhead of copying code to web interfaces.' },
-          { zh: '提升工程師跨域信心，加速團隊輪調 (Rotation) 的入職適應期。', en: 'Increased confidence in tackling unfamiliar areas and faster rotation onboarding.' }
+          { zh: '提升工程師跨域信心，加速團隊輪調 (Rotation) 的入職適應期。', en: 'Increased confidence in tackling unfamiliar areas and faster rotation onboarding.' },
+          { zh: '大幅提升開發者幸福感與生產力，減少日常工作流的摩擦。', en: 'Enhanced developer happiness and productivity with reduced friction in daily workflows.' }
         ],
         tips: [
           { zh: '將其視為「迭代協作夥伴」，而非期待一次到位的單次解答工具。', en: 'Treat it as an iterative partner for collaboration, not a one-shot perfect solution.' },
@@ -237,9 +272,9 @@
         ],
         terminologies: [
           { name: { zh: '狗食測試', en: 'Dogfooding' }, def: { zh: '企業內部員工日常使用自家開發的產品來發現問題。', en: 'Using one\'s own products or services to test and improve them.' } },
-          { name: { zh: '上下文視窗', en: 'Context Window' }, def: { zh: 'AI 模型在單次對話中能同時記住並處理的最大文字量。', en: 'The amount of text an AI model can process at one time.' } },
-          { name: { zh: '模型快照', en: 'Model Snapshot' }, def: { zh: 'AI 模型在特定開發時間點的儲存版本，用於比較迭代差異。', en: 'A specific version of an AI model saved at a given time point.' } },
-          { name: { zh: '程式碼導覽', en: 'Codebase Navigation' }, def: { zh: '在龐大的專案檔案中快速穿梭，理解程式之間的關聯性。', en: 'Moving through and understanding connections within large projects.' } }
+          { name: { zh: '上下文切換', en: 'Context Switch' }, def: { zh: '工程師在不同視窗或任務間切換所產生的認知負擔。', en: 'The mental burden of switching between different windows or tasks.' } },
+          { name: { zh: '模型快照', en: 'Model Snapshot' }, def: { zh: 'AI 模型在特定開發時間點的儲存版本，用於比較差異。', en: 'A specific version of an AI model saved at a given time point.' } },
+          { name: { zh: '程式碼導覽', en: 'Codebase Nav' }, def: { zh: '在龐大的專案檔案中快速穿梭，理解程式之間的關聯性。', en: 'Moving through and understanding connections within large projects.' } }
         ]
       },
       {
@@ -249,24 +284,30 @@
           zh: '作為非技術的單人作戰團隊，成長行銷負責全渠道的績效行銷。他們運用 Claude Code 打造自動化代理迴圈，完成了傳統上需要整個工程團隊才能達成的任務。',
           en: 'As a non-technical team of one, Growth Marketing focuses on performance channels. They use Claude Code to build agentic workflows that traditionally require significant engineering resources.'
         },
+        keyTakeaway: {
+          zh: '將行銷創意產能提升十倍，並將數小時的活動設定壓縮至幾分鐘。',
+          en: '10x creative output and compressing hours of campaign setup into mere minutes.'
+        },
         useCases: [
-          { zh: '建構處理 CSV 的代理工作流，將表現不佳的 Google 廣告自動生成符合字數限制的新變體。', en: 'Automated Google Ads generation pipeline parsing CSVs to create targeted ad variations.' },
-          { zh: '開發專屬 Figma 外掛，自動抽換標題與內文，瞬間產出 100 種社群素材變體。', en: 'Figma plugin development for programmatic mass ad creative production (up to 100 variations).' },
-          { zh: '串接 Meta Ads API 的 MCP 伺服器，直接在桌面端分析廣告花費與成效。', en: 'Meta Ads MCP server integration for direct campaign analytics without switching platforms.' }
+          { zh: '建構處理 CSV 的代理工作流，將表現不佳的 Google 廣告自動生成新變體。', en: 'Automated Google Ads generation pipeline parsing CSVs to create targeted ad variations.' },
+          { zh: '開發專屬 Figma 外掛，自動抽換標題與內文，瞬間產出百種素材變體。', en: 'Figma plugin development for programmatic mass ad creative production.' },
+          { zh: '結合記憶系統的進階提示詞工程，記錄測試假設並實現自我優化的測試框架。', en: 'Advanced prompt engineering with memory systems logging hypotheses for self-improving tests.' },
+          { zh: '串接 Meta Ads API 的 MCP 伺服器，直接在桌面端分析廣告成效。', en: 'Meta Ads MCP server integration for direct campaign analytics without switching platforms.' }
         ],
         impacts: [
-          { zh: '驚人的時間壓縮：將 2 小時的廣告文案迭代與 A/B 測試設定縮短至 15 分鐘。', en: 'Dramatic time savings: ad copy creation reduced from 2 hours to 15 minutes.' },
-          { zh: '素材產出能力實現 10 倍增長 (10x creative output)，極大化測試規模。', en: '10x increase in creative output, enabling experimentation at unprecedented scale.' }
+          { zh: '驚人的時間壓縮：將 2 小時的廣告文案迭代與測試設定縮短至 15 分鐘。', en: 'Dramatic time savings: ad copy creation reduced from 2 hours to 15 minutes.' },
+          { zh: '素材產能實現 10 倍增長 (10x creative output)，極大化測試規模。', en: '10x increase in creative output, enabling experimentation at unprecedented scale.' }
         ],
         tips: [
           { zh: '鎖定具備 API 接口的重複性任務 (如廣告後台、設計工具) 進行自動化。', en: 'Identify API-enabled repetitive tasks as prime candidates for automation.' },
-          { zh: '將複雜工作流拆解為專精的「子代理 (Sub-agents)」，例如專司標題或內文的代理人。', en: 'Break complex workflows into specialized sub-agents (e.g., headline vs. description agent).' }
+          { zh: '將複雜工作流拆解為專精的「子代理 (Sub-agents)」，例如標題或內文代理。', en: 'Break complex workflows into specialized sub-agents (e.g., headline vs. description).' },
+          { zh: '撰寫程式前，先在 Claude.ai 進行徹底腦力激盪，再輸出分步提示詞。', en: 'Thoroughly brainstorm and prompt plan in Claude.ai before executing in Claude Code.' }
         ],
         terminologies: [
-          { name: { zh: '代理工作流', en: 'Agentic Workflow' }, def: { zh: '由 AI 代理人根據目標自主規劃與執行的多步驟自動化流程。', en: 'Automated multi-step process driven autonomously by AI agents.' } },
-          { name: { zh: 'Figma 外掛', en: 'Figma Plugin' }, def: { zh: '擴充 Figma 設計軟體功能的小型程式，可用於批量處理設計。', en: 'Extensions for the Figma design software used for batch processing.' } },
+          { name: { zh: '代理工作流', en: 'Agentic Flow' }, def: { zh: '由 AI 代理人根據目標自主規劃與執行的多步驟流程。', en: 'Automated multi-step process driven autonomously by AI agents.' } },
+          { name: { zh: 'Figma 外掛', en: 'Figma Plugin' }, def: { zh: '擴充 Figma 軟體功能的小型程式，可用於批量處理設計。', en: 'Extensions for the Figma design software used for batch processing.' } },
           { name: { zh: 'A/B 測試', en: 'A/B Testing' }, def: { zh: '比較兩個版本的網頁或廣告，找出轉換率較佳的設計。', en: 'Comparing two versions of a webpage or ad to see which performs better.' } },
-          { name: { zh: 'API 串接', en: 'API Integration' }, def: { zh: '讓不同的軟體系統透過應用程式介面互相溝通與傳輸資料。', en: 'Connecting different applications to share data via interfaces.' } }
+          { name: { zh: '記憶系統', en: 'Memory System' }, def: { zh: '讓 AI 記住過往測試實驗與假設，以迭代優化輸出的機制。', en: 'Mechanism allowing AI to recall past experiments to optimize future output.' } }
         ]
       },
       {
@@ -276,25 +317,31 @@
           zh: '產品設計團隊致力於打造 AI 產品的極致體驗。藉由 Claude Code，設計師跨越了工程實作的鴻溝，將過去繁複的溝通成本轉化為直接的程式碼交付。',
           en: 'The Product Design team supports Claude\'s interfaces. Non-developer designers use Claude Code to bridge the gap with engineering, implementing their design vision directly.'
         },
+        keyTakeaway: {
+          zh: '打破設計與工程的傳統交付鴻溝，實現設計理念的直接程式碼轉譯。',
+          en: 'Bridging the traditional handoff gap, enabling direct code translation of design visions.'
+        },
         useCases: [
-          { zh: '前端視覺拋光與狀態管理修改，直接在 codebase 中實作字體、色彩與間距調整。', en: 'Direct front-end polish and large state management changes without engineering hand-offs.' },
+          { zh: '前端視覺拋光與狀態管理修改，直接在 codebase 中實作字體、色彩調整。', en: 'Direct front-end polish and large state management changes without engineering hand-offs.' },
           { zh: '貼上 Mockup 圖片直接轉譯為具備完整功能的互動式前端原型。', en: 'Rapid interactive prototyping by pasting mockup images directly into Claude Code.' },
-          { zh: '透過 GitHub Actions 整合，自動為設計優化任務開立票券並提出程式碼解法。', en: 'GitHub Actions automated ticketing proposing code solutions for design polish backlog.' },
+          { zh: '處理複雜的文案變更與法務合規（如全域移除特定標語），加速跨部門協作。', en: 'Complex copy changes and legal compliance implementation across the entire codebase.' },
           { zh: '探索系統錯誤狀態與邏輯流，在設計初期即預判邊界案例 (Edge cases)。', en: 'Edge case discovery and system architecture mapping during the design phase.' }
         ],
         impacts: [
           { zh: '執行速度提升 2-3 倍，Figma 與 Claude Code 佔據了 80% 的工作時間。', en: '2-3x faster execution, with Claude Code becoming a primary design tool alongside Figma.' },
-          { zh: '將過去需要一週跨部門來回確認的法務文案更新，壓縮至兩次 30 分鐘的會議解決。', en: 'Weeks to hours cycle time: complex legal copy updates completed in two 30-min sessions.' }
+          { zh: '週期從「數週變為數小時」：過去耗時一週的更新，現以兩次短會議解決。', en: 'Weeks to hours cycle time: complex updates completed in two 30-min sessions.' },
+          { zh: '帶來雙重體驗：工程師獲得強化工作流，設計師獲得「開發者」的超能力。', en: 'Two distinct user experiences: augmented workflow for devs, and new capabilities for designers.' }
         ],
         tips: [
-          { zh: '建立專屬記憶文件，提醒 AI「我是一位設計師，請提供增量修改與詳盡解釋」。', en: 'Use custom memory files to guide Claude to explain concepts simply and make incremental changes.' },
-          { zh: '善用 Command+V 貼上截圖，AI 在解讀視覺設計並轉換為功能程式碼上表現卓越。', en: 'Leverage image pasting (Cmd+V) for rapid translation from static mockups to interactive prototypes.' }
+          { zh: '請求工程師協助初期的環境與權限設定，克服非開發者的技術入職門檻。', en: 'Get proper setup help from engineers to overcome the initial technical onboarding barrier.' },
+          { zh: '建立專屬記憶文件，提醒 AI「我是一位設計師，請提供增量修改與解釋」。', en: 'Use custom memory files to guide Claude to explain concepts simply and make incremental changes.' },
+          { zh: '善用 Command+V 貼上截圖，AI 在解讀視覺設計並轉換程式碼上表現卓越。', en: 'Leverage image pasting (Cmd+V) for rapid translation from static mockups to interactive prototypes.' }
         ],
         terminologies: [
-          { name: { zh: '狀態管理', en: 'State Management' }, def: { zh: '控制使用者介面在不同互動操作下 (如開啟/關閉) 的資料狀態。', en: 'Controlling UI data states under different user interactions.' } },
+          { name: { zh: '狀態管理', en: 'State Manage' }, def: { zh: '控制使用者介面在不同互動操作下 (如開啟/關閉) 的資料狀態。', en: 'Controlling UI data states under different user interactions.' } },
           { name: { zh: '視覺模型', en: 'Mockup' }, def: { zh: '展示軟體介面最終視覺樣貌的靜態設計圖。', en: 'Static visual design showing the final look of a software interface.' } },
-          { name: { zh: '前端拋光', en: 'Front-end Polish' }, def: { zh: '對網頁界面的字體、間距、動畫進行最終的細微優化。', en: 'Final fine-tuning of typography, spacing, and animations in UI.' } },
-          { name: { zh: 'UI 元件', en: 'UI Component' }, def: { zh: '可重複使用的使用者介面區塊，如按鈕、對話框等。', en: 'Reusable blocks of a user interface, like buttons or modals.' } }
+          { name: { zh: '前端拋光', en: 'UI Polish' }, def: { zh: '對網頁界面的字體、間距、動畫進行最終的細微優化。', en: 'Final fine-tuning of typography, spacing, and animations in UI.' } },
+          { name: { zh: '設計交付', en: 'Design Handoff' }, def: { zh: '設計師將完成的畫面轉交給工程師進行程式開發的過程。', en: 'The process of designers passing finished visuals to engineers for coding.' } }
         ]
       },
       {
@@ -304,8 +351,13 @@
           zh: '強化學習工程團隊專注於叢集間的權重轉移與高效取樣。他們透過高頻率的「檢查點與還原」策略，將中小型功能的開發交由 AI 自主探索。',
           en: 'Focusing on efficient sampling and weight transfers, the RL team uses an iterative approach with frequent checkpointing to let AI autonomously build features.'
         },
+        keyTakeaway: {
+          zh: '採用頻繁建立檢查點的實驗性工作流，讓 AI 在有監督下自主開發中小功能。',
+          en: 'Adopting an experimental checkpoint-heavy workflow for supervised AI feature development.'
+        },
         useCases: [
           { zh: '監督式自主開發：讓 AI 撰寫中小型功能 (如驗證機制) 的主體程式碼。', en: 'Feature development with supervised autonomy for small to medium features.' },
+          { zh: '在手動實作後進行自動化的測試生成與程式碼審查，節省 QA 時間。', en: 'Test generation and code review workflow after manual implementation.' },
           { zh: '自動盤點相關元件並產生呼叫堆疊 (Call stack) 分析，取代手動檢閱。', en: 'Codebase comprehension and fast call stack analysis summarizing components.' },
           { zh: '提供即時的 Kubernetes 部署配置與維運操作指南。', en: 'Immediate Kubernetes operations guidance for configuration and deployment.' }
         ],
@@ -314,13 +366,14 @@
           { zh: '顯著加速文件化進程，自動為複雜演算法添加註解說明。', en: 'Documentation acceleration through automatically generated helpful code comments.' }
         ],
         tips: [
-          { zh: '為專案客製化 Claude.md，預防 AI 重複犯下特定的工具呼叫錯誤 (如不必要的 cd 徑路切換)。', en: 'Customize Claude.md to prevent repeated tool-calling mistakes (e.g., unnecessary path changes).' },
+          { zh: '為專案客製化 Claude.md，預防 AI 重複犯下特定的工具呼叫錯誤。', en: 'Customize Claude.md to prevent repeated tool-calling mistakes (e.g., unnecessary path changes).' },
+          { zh: '維持高頻率建立檢查點 (Checkpoints) 的習慣，讓大膽的實驗毫無風險。', en: 'Use a checkpoint-heavy workflow to easily roll back experiments that don\'t work out.' },
           { zh: '「先嘗試一次性解決，再轉向協作」：給定指令讓其完整實作，若失敗再改採引導模式。', en: 'Try one-shot implementation first; if it fails, switch to a collaborative guided approach.' }
         ],
         terminologies: [
-          { name: { zh: '監督式自主', en: 'Supervised Autonomy' }, def: { zh: 'AI 擁有一定程度的自主執行權，但人類仍保持監督與導正的能力。', en: 'AI working autonomously but with human oversight and correction ability.' } },
+          { name: { zh: '監督式自主', en: 'Supervised Autonomy' }, def: { zh: 'AI 有自主執行權，但人類仍保持監督與導正的能力。', en: 'AI working autonomously but with human oversight and correction ability.' } },
           { name: { zh: '檢查點', en: 'Checkpoint' }, def: { zh: '儲存開發進度或模型權重的特定節點，方便隨時退回。', en: 'Saved state of progress or model weights for easy rollback.' } },
-          { name: { zh: 'Pytest', en: 'Pytest' }, def: { zh: '一套簡潔且強大的 Python 自動化軟體測試框架。', en: 'A concise and powerful software testing framework for Python.' } },
+          { name: { zh: '強化學習', en: 'RL' }, def: { zh: '機器學習的一種，透過獎勵或懲罰機制來訓練模型做出決策。', en: 'Machine learning where models are trained to make decisions via rewards/punishments.' } },
           { name: { zh: '狀態還原', en: 'Rollback' }, def: { zh: '當新程式碼出現問題時，將系統退回前一個穩定的狀態。', en: 'Returning a system or codebase to a previous stable state upon errors.' } }
         ]
       },
@@ -331,30 +384,36 @@
           zh: '法務團隊藉由探索內部產品打破了職能界限。他們不僅自動化了繁瑣的法務流程，更在毫無開發背景下，成功打造出醫療無障礙應用原型。',
           en: 'The Legal team broke functional boundaries through product exploration. They automated workflows and successfully built accessibility prototypes without traditional development resources.'
         },
+        keyTakeaway: {
+          zh: '讓法務團隊具備「影子 IT」能力，自主開發無障礙工具與自動化流程原型。',
+          en: 'Equipping legal with shadow IT capabilities to build accessibility and automation prototypes.'
+        },
         useCases: [
           { zh: '一小時內為家屬客製化結合語音轉文字的預測性「無障礙溝通應用程式」。', en: 'Custom accessibility solution: built a predictive text speech app for family in just one hour.' },
           { zh: '開發「電話樹 (Phone tree)」原型系統，自動媒合內部員工與適當的法務專家。', en: 'Legal workflow automation: built prototype phone trees to connect staff with the right lawyers.' },
-          { zh: '建構 G Suite 協作工具，自動化每週團隊更新與法務審查追蹤。', en: 'Team coordination tools automating G Suite updates and tracking legal review status.' }
+          { zh: '建構 G Suite 協作工具，自動化每週團隊更新與法務審查追蹤。', en: 'Team coordination tools automating G Suite updates and tracking legal review status.' },
+          { zh: '快速打造功能原型以驗證解決方案，並向領域專家展示以獲得即時反饋。', en: 'Rapid prototyping for solution validation to show domain experts for immediate feedback.' }
         ],
         impacts: [
-          { zh: '實現了「原型驅動創新 (Prototype-driven innovation)」，激發跨部門對 AI 潛力的想像。', en: 'Enabled prototype-driven innovation, sparking AI capability imagination across departments.' },
-          { zh: '強化了對 MCP 深度整合的資安與合規意識，推動風險管理工具的建置。', en: 'Heightened awareness of security implications and compliance priorities in MCP integrations.' }
+          { zh: '實現「原型驅動創新」，激發跨部門對 AI 潛力的想像。', en: 'Enabled prototype-driven innovation, sparking AI capability imagination across departments.' },
+          { zh: '強化了對 MCP 深度整合的資安與合規意識，推動風險管理工具的建置。', en: 'Heightened security/compliance awareness and prioritized building compliance tools.' }
         ],
         tips: [
           { zh: '「先在 Claude.ai 規劃，再到 Claude Code 建構」：事先討論邏輯並產出分步提示詞。', en: 'Plan extensively in Claude.ai first to generate a step-by-step prompt before coding.' },
-          { zh: '採取「視覺優先」策略：要求 AI 減速並逐步執行，並大量使用截圖來溝通介面需求。', en: 'Work incrementally and visually: use screenshots to show expectations and implement step-by-step.' }
+          { zh: '採取「視覺優先」策略：要求 AI 減速逐步執行，並大量使用截圖溝通介面需求。', en: 'Work incrementally and visually: use screenshots to show expectations step-by-step.' },
+          { zh: '不畏懼分享不完美的「玩具」原型，藉此激發平時鮮少互動部門的創新火花。', en: 'Share prototypes despite imperfection to spark innovation across typically siloed departments.' }
         ],
         terminologies: [
           { name: { zh: '影子 IT', en: 'Shadow IT' }, def: { zh: '未經企業 IT 部門正式核准，員工自行建構或使用的系統軟體。', en: 'IT systems built or used without explicit organizational IT approval.' } },
-          { name: { zh: '電話樹系統', en: 'Phone Tree' }, def: { zh: '一種自動化的需求分發系統，能將任務導向最適合的處理者。', en: 'An automated routing system directing requests to the right handler.' } },
+          { name: { zh: '合規意識', en: 'Compliance' }, def: { zh: '確保技術整合符合法律與內部安全規範的評估能力。', en: 'Ensuring tech integrations align with legal and internal security standards.' } },
           { name: { zh: '預測文字', en: 'Predictive Text' }, def: { zh: '根據上下文自動建議下一個可能輸入的單字技術。', en: 'Input technology that suggests words based on context.' } },
-          { name: { zh: '無障礙設計', en: 'Accessibility (a11y)' }, def: { zh: '設計讓包含身心障礙者在內的所有人都能使用的產品。', en: 'Designing products usable by everyone, including people with disabilities.' } }
+          { name: { zh: '無障礙設計', en: 'Accessibility' }, def: { zh: '設計讓包含身心障礙者在內的所有人都能使用的產品。', en: 'Designing products usable by everyone, including people with disabilities.' } }
         ]
       }
     ];
 
     // --- 結構化列表渲染元件 ---
-const StructureList = ({ items, icon: Icon, title, isDark }) => {
+    const StructureList = ({ items, icon: Icon, title, isDark }) => {
       if (!items || items.length === 0) return null;
       return (
         <div className="mb-10">
@@ -368,44 +427,44 @@ const StructureList = ({ items, icon: Icon, title, isDark }) => {
                 isDark ? 'bg-slate-800/50 border-slate-700 hover:border-emerald-700/50' : 'bg-white border-slate-200 hover:border-emerald-200 hover:shadow-sm'
               }`}>
                 <IconCheckCircle2 className={`w-5 h-5 mt-0.5 shrink-0 ${isDark ? 'text-emerald-500' : 'text-emerald-600'}`} />
-            <span className={`text-[0.95rem] leading-relaxed font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-              {item}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-};
+                <span className={`text-[0.95rem] leading-relaxed font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                  {item}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+    };
 
-// --- 翻轉閃卡元件 ---
-const Flashcard = ({ term, lang, isDark }) => {
-  const [isFlipped, setIsFlipped] = useState(false);
-  return (
-    <div 
-      className="relative w-full h-32 cursor-pointer perspective-1000 group"
-      onClick={() => setIsFlipped(!isFlipped)}
-    >
-      <div className={`w-full h-full transition-transform duration-500 transform-style-3d ${isFlipped ? 'rotate-y-180' : ''}`}>
-         {/* Front */}
-         <div className={`absolute inset-0 backface-hidden rounded-xl border p-3 flex flex-col justify-center items-center text-center shadow-sm transition-colors ${isDark ? 'bg-slate-800 border-slate-700 hover:border-emerald-500/50' : 'bg-white border-slate-200 hover:border-emerald-300 hover:shadow-md'}`}>
-            <IconBookOpen className={`w-5 h-5 mb-2 opacity-50 ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`} />
-            <h4 className={`font-bold text-sm sm:text-base leading-tight ${isDark ? 'text-emerald-400' : 'text-emerald-700'}`}>{term.name[lang]}</h4>
-            <span className={`mt-2 text-[10px] uppercase tracking-widest ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-              {lang === 'zh' ? '點擊翻轉' : 'Click to flip'}
-            </span>
-         </div>
-         {/* Back */}
-         <div className={`absolute inset-0 backface-hidden rounded-xl border p-4 flex flex-col justify-center items-center text-center rotate-y-180 shadow-md ${isDark ? 'bg-emerald-900/40 border-emerald-700' : 'bg-emerald-50 border-emerald-300'}`}>
-            <p className={`text-xs sm:text-sm font-medium leading-relaxed ${isDark ? 'text-emerald-100' : 'text-emerald-900'}`}>{term.def[lang]}</p>
-         </div>
-      </div>
-    </div>
-  )
-}
+    // --- 翻轉閃卡元件 (尺寸縮小、優化閱讀性) ---
+    const Flashcard = ({ term, lang, isDark }) => {
+      const [isFlipped, setIsFlipped] = useState(false);
+      return (
+        <div 
+          className="relative w-full h-32 cursor-pointer perspective-1000 group"
+          onClick={() => setIsFlipped(!isFlipped)}
+        >
+          <div className={`w-full h-full transition-transform duration-500 transform-style-3d ${isFlipped ? 'rotate-y-180' : ''}`}>
+             {/* Front */}
+             <div className={`absolute inset-0 backface-hidden rounded-xl border p-3 flex flex-col justify-center items-center text-center shadow-sm transition-colors ${isDark ? 'bg-slate-800 border-slate-700 hover:border-emerald-500/50' : 'bg-white border-slate-200 hover:border-emerald-300 hover:shadow-md'}`}>
+                <IconBookOpen className={`w-5 h-5 mb-2 opacity-50 ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`} />
+                <h4 className={`font-bold text-[15px] sm:text-base leading-tight px-2 ${isDark ? 'text-emerald-400' : 'text-emerald-700'}`}>{term.name[lang]}</h4>
+                <span className={`mt-2 text-[10px] uppercase tracking-widest ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
+                  {lang === 'zh' ? '點擊翻轉' : 'Click to flip'}
+                </span>
+             </div>
+             {/* Back */}
+             <div className={`absolute inset-0 backface-hidden rounded-xl border p-4 flex flex-col justify-center items-center text-center rotate-y-180 shadow-md ${isDark ? 'bg-emerald-900/40 border-emerald-700' : 'bg-emerald-50 border-emerald-300'}`}>
+                <p className={`text-[13px] sm:text-sm font-medium leading-snug ${isDark ? 'text-emerald-100' : 'text-emerald-900'}`}>{term.def[lang]}</p>
+             </div>
+          </div>
+        </div>
+      )
+    }
 
-// --- 主應用 ---
-const App = () => {
+    // --- 主應用 ---
+    const App = () => {
       const [lang, setLang] = useState('zh');
       const [darkMode, setDarkMode] = useState(false);
       const [currentIndex, setCurrentIndex] = useState(0);
@@ -418,6 +477,9 @@ const App = () => {
       const currentModule = courseData[currentIndex];
       const t = (obj) => obj[lang];
 
+      // 計算進度條比例
+      const progressPercentage = ((currentIndex + 1) / courseData.length) * 100;
+
       // 偵測系統深色模式
       useEffect(() => {
         if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
@@ -425,7 +487,7 @@ const App = () => {
         }
       }, []);
 
-      // 套用深色模式 class 到 html tag (為了捲軸與背景全域吃顏色)
+      // 套用深色模式 class 到 html tag
       useEffect(() => {
         if (darkMode) document.documentElement.classList.add('dark');
         else document.documentElement.classList.remove('dark');
@@ -441,11 +503,29 @@ const App = () => {
       }, [currentIndex, lang]);
 
       // 置頂功能 (相容元件與全域捲動)
-      const scrollToTop = () => {
+      const scrollToTop = useCallback(() => {
         const scrollArea = document.getElementById('main-scroll-area');
         if (scrollArea) scrollArea.scrollTo({ top: 0, behavior: 'smooth' });
         window.scrollTo({ top: 0, behavior: 'smooth' });
-      };
+      }, []);
+
+      const navigate = useCallback((direction) => {
+        if (direction === 'next' && currentIndex < courseData.length - 1) setCurrentIndex(prev => prev + 1);
+        if (direction === 'prev' && currentIndex > 0) setCurrentIndex(prev => prev - 1);
+        scrollToTop();
+      }, [currentIndex, courseData.length, scrollToTop]);
+
+      // 鍵盤方向鍵導覽 (UX 升級)
+      useEffect(() => {
+        const handleKeyDown = (e) => {
+          // 避免在有輸入框的情境下觸發 (雖然此專案無輸入框，但屬於好習慣)
+          if(e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+          if (e.key === 'ArrowRight') navigate('next');
+          if (e.key === 'ArrowLeft') navigate('prev');
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+      }, [navigate]);
 
       // 品牌區點擊
       const handleBrandClick = () => {
@@ -459,22 +539,22 @@ const App = () => {
           return;
         }
 
-        // 如果正在播放且未暫停 -> 觸發暫停
         if (isPlaying && !isPaused) {
           window.speechSynthesis.pause();
           setIsPaused(true);
           return;
         }
 
-        // 如果正在播放且已暫停 -> 觸發繼續
         if (isPlaying && isPaused) {
           window.speechSynthesis.resume();
           setIsPaused(false);
           return;
         }
 
-        // 若無播放中，則建立全新語音
         let textToRead = t(currentModule.title) + "。 " + t(currentModule.intro) + " ";
+        if (currentModule.keyTakeaway) {
+          textToRead += (lang === 'zh' ? "核心價值總結：" : "Key Takeaway: ") + t(currentModule.keyTakeaway) + "。 ";
+        }
         if (currentModule.useCases && currentModule.useCases.length > 0) {
           textToRead += (lang === 'zh' ? "核心應用場景包括：" : "Main use cases include: ");
           textToRead += currentModule.useCases.map(u => t(u)).join("。 ") + "。 ";
@@ -517,133 +597,155 @@ const App = () => {
         setIsPaused(false);
       };
 
-      const navigate = (direction) => {
-    if (direction === 'next' && currentIndex < courseData.length - 1) setCurrentIndex(prev => prev + 1);
-    if (direction === 'prev' && currentIndex > 0) setCurrentIndex(prev => prev - 1);
-    scrollToTop();
-  };
-
-  return (
-    <div className={`flex flex-col h-screen bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 font-sans transition-colors duration-300`}>
-      
-      {/* Header */}
-      <header className="h-16 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-4 lg:px-8 shrink-0 z-20 shadow-sm">
-        <div className="flex items-center gap-3">
-          <button onClick={() => setIsSidebarOpen(true)} className="lg:hidden p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors">
-            <IconMenu className="w-5 h-5" />
-          </button>
-          {/* 品牌區：ACC (可點擊置頂) */}
-          <div 
-            onClick={handleBrandClick}
-            className="flex items-center gap-3 cursor-pointer group"
-            title={lang === 'zh' ? '回到頁首' : 'Back to top'}
-          >
-            <div className="bg-emerald-800 text-white p-1.5 rounded flex items-center justify-center shadow-sm group-hover:bg-emerald-700 transition-colors">
-              <IconBuilding2 className="w-5 h-5" />
+      return (
+        <div className={`flex flex-col h-screen text-slate-800 dark:text-slate-200 font-sans`}>
+          
+          {/* Header 區塊 (包含全新閱讀進度條) */}
+          <header className="relative h-16 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-4 lg:px-8 shrink-0 z-20 shadow-sm">
+            {/* 閱讀進度條 (UX 升級) */}
+            <div className="absolute top-0 left-0 h-1 bg-emerald-500/20 w-full z-30">
+              <div 
+                className="h-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)] transition-all duration-500 ease-out" 
+                style={{ width: `${progressPercentage}%` }}
+              ></div>
             </div>
-            <span className="font-bold text-slate-800 dark:text-slate-100 tracking-tight text-lg hidden sm:block group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
-              ACC <span className="text-slate-400 mx-1 font-normal">|</span> {lang === 'zh' ? '企業級 AI 導入洞察' : 'Enterprise AI Insights'}
-            </span>
-          </div>
-        </div>
-        
-        <div className="flex items-center gap-2 sm:gap-3">
-          {/* 語音控制鈕組 (移至頁首) */}
-          <div className="flex items-center gap-1.5 sm:gap-2 mr-1 sm:mr-2 border-r border-slate-200 dark:border-slate-700 pr-2 sm:pr-4">
-            <button 
-              onClick={handlePlayPause} 
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-bold transition-all border ${
-                isPlaying 
-                  ? (isPaused ? 'bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-700/50' : 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-600/50')
-                  : 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50 dark:bg-slate-800 dark:text-emerald-400 dark:border-emerald-700 dark:hover:bg-emerald-900/30'
-              }`}
-              title={lang === 'zh' ? '語音導覽' : 'Voice Guide'}
-            >
-              {!isPlaying ? <IconPlay className="w-3.5 h-3.5 fill-current" /> : (isPaused ? <IconPlay className="w-3.5 h-3.5 fill-current" /> : <IconPause className="w-3.5 h-3.5 fill-current" />)}
-              <span className="hidden xl:inline">
-                {!isPlaying && (lang === 'zh' ? '語音導覽' : 'Voice Guide')}
-                {isPlaying && !isPaused && (lang === 'zh' ? '暫停' : 'Pause')}
-                {isPlaying && isPaused && (lang === 'zh' ? '繼續' : 'Resume')}
-              </span>
-            </button>
 
-            {isPlaying && (
-              <button 
-                onClick={handleStop}
-                className="p-1.5 rounded bg-slate-100 text-slate-600 border border-slate-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700 dark:hover:bg-red-900/20 dark:hover:text-red-400 transition-all"
-                title={lang === 'zh' ? '停止導覽' : 'Stop Audio'}
-              >
-                <IconSquare className="w-3.5 h-3.5 fill-current" />
+            <div className="flex items-center gap-3 mt-1">
+              <button onClick={() => setIsSidebarOpen(true)} className="lg:hidden p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors">
+                <IconMenu className="w-5 h-5" />
               </button>
-            )}
-          </div>
-
-          <button onClick={() => setLang(lang === 'zh' ? 'en' : 'zh')} className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 hover:border-emerald-600 dark:hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 text-xs font-bold uppercase transition-all">
-            <IconLanguages className="w-4 h-4" />
-            <span className="hidden sm:inline">{lang === 'zh' ? 'EN' : '中文'}</span>
-          </button>
-          <button onClick={() => setDarkMode(!darkMode)} className="p-1.5 sm:p-2 rounded border border-slate-300 dark:border-slate-700 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">
-            {darkMode ? <IconSun className="w-4 h-4" /> : <IconMoon className="w-4 h-4" />}
-          </button>
-        </div>
-      </header>
-
-      {/* Main Body */}
-      <div className="flex flex-1 overflow-hidden relative">
-        
-        {/* 行動版側邊欄遮罩 */}
-        {isSidebarOpen && (
-          <div className="fixed inset-0 bg-slate-900/60 z-30 lg:hidden backdrop-blur-sm transition-opacity" onClick={() => setIsSidebarOpen(false)} />
-        )}
-
-        {/* Sidebar (漢堡選單) */}
-        <aside className={`fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800 transform transition-transform duration-300 ease-in-out flex flex-col shadow-xl lg:shadow-none ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
-          <div className="h-14 flex items-center justify-between px-6 border-b border-slate-100 dark:border-slate-800 lg:hidden">
-            <span className="font-bold text-emerald-800 dark:text-emerald-500">Menu</span>
-            <button onClick={() => setIsSidebarOpen(false)} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
-              <IconX className="w-5 h-5" />
-            </button>
-          </div>
-          <div className="flex-1 overflow-y-auto p-4 py-6">
-            <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 px-3">
-              {lang === 'zh' ? '專案大綱 (Contents)' : 'Table of Contents'}
-            </div>
-            <div className="space-y-1">
-              {courseData.map((mod, idx) => (
-                <button key={mod.id} onClick={() => { setCurrentIndex(idx); setIsSidebarOpen(false); scrollToTop(); }} 
-                  className={`w-full flex items-center px-3 py-2.5 rounded-lg transition-all text-left text-sm font-medium ${
-                    idx === currentIndex ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-200'
-                  }`}>
-                  <span className={`w-6 shrink-0 text-xs ${idx === currentIndex ? 'text-emerald-600 dark:text-emerald-500' : 'text-slate-400'}`}>
-                    {idx === 0 ? '00' : (idx < 10 ? `0${idx}` : idx)}
-                  </span>
-                  <span className="leading-snug">{t(mod.title)}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </aside>
-
-        {/* Content Area */}
-        <main id="main-scroll-area" className="flex-1 overflow-y-auto bg-slate-50 dark:bg-slate-900 scroll-smooth">
-          <div className="max-w-4xl mx-auto p-6 md:p-12 lg:py-16 pb-24">
-            
-            {/* Deep Dive Badge (已移除舊版播放器控制鈕) */}
-            <div className="mb-6">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold uppercase tracking-widest">
-                {lang === 'zh' ? '部門深潛分析' : 'Deep Dive Analysis'}
+              {/* 品牌區：ACC (可點擊置頂) */}
+              <div 
+                onClick={handleBrandClick}
+                className="flex items-center gap-3 cursor-pointer group"
+                title={lang === 'zh' ? '回到頁首' : 'Back to top'}
+              >
+                <div className="bg-emerald-800 text-white p-1.5 rounded flex items-center justify-center shadow-sm group-hover:bg-emerald-700 transition-colors">
+                  <IconBuilding2 className="w-5 h-5" />
+                </div>
+                <span className="font-bold text-slate-800 dark:text-slate-100 tracking-tight text-lg hidden sm:block group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
+                  ACC <span className="text-slate-400 mx-1 font-normal">|</span> {lang === 'zh' ? '企業級 AI 導入洞察' : 'Enterprise AI Insights'}
+                </span>
               </div>
             </div>
+            
+            <div className="flex items-center gap-2 sm:gap-3 mt-1">
+              {/* 語音控制鈕組 */}
+              <div className="flex items-center gap-1.5 sm:gap-2 mr-1 sm:mr-2 border-r border-slate-200 dark:border-slate-700 pr-2 sm:pr-4">
+                <button 
+                  onClick={handlePlayPause} 
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-bold transition-all border ${
+                    isPlaying 
+                      ? (isPaused ? 'bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-700/50' : 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-600/50')
+                      : 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50 dark:bg-slate-800 dark:text-emerald-400 dark:border-emerald-700 dark:hover:bg-emerald-900/30'
+                  }`}
+                  title={lang === 'zh' ? '語音導覽' : 'Voice Guide'}
+                >
+                  {!isPlaying ? <IconPlay className="w-3.5 h-3.5 fill-current" /> : (isPaused ? <IconPlay className="w-3.5 h-3.5 fill-current" /> : <IconPause className="w-3.5 h-3.5 fill-current" />)}
+                  <span className="hidden xl:inline">
+                    {!isPlaying && (lang === 'zh' ? '語音導覽' : 'Voice Guide')}
+                    {isPlaying && !isPaused && (lang === 'zh' ? '暫停' : 'Pause')}
+                    {isPlaying && isPaused && (lang === 'zh' ? '繼續' : 'Resume')}
+                  </span>
+                </button>
 
-            {/* Title & Intro */}
-            <h1 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white mb-6 leading-tight tracking-tight">
-              {t(currentModule.title)}
-            </h1>
-            <p className="text-slate-700 dark:text-slate-300 leading-relaxed text-[1.1rem] font-serif mb-12">
-              {t(currentModule.intro)}
-            </p>
+                {isPlaying && (
+                  <button 
+                    onClick={handleStop}
+                    className="p-1.5 rounded bg-slate-100 text-slate-600 border border-slate-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700 dark:hover:bg-red-900/20 dark:hover:text-red-400 transition-all"
+                    title={lang === 'zh' ? '停止導覽' : 'Stop Audio'}
+                  >
+                    <IconSquare className="w-3.5 h-3.5 fill-current" />
+                  </button>
+                )}
+              </div>
 
-            {/* Flashcards 學習區塊 (Grid Responsive) */}
+              <button onClick={() => setLang(lang === 'zh' ? 'en' : 'zh')} className="flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 hover:border-emerald-600 dark:hover:border-emerald-500 hover:text-emerald-700 dark:hover:text-emerald-400 text-xs font-bold uppercase transition-all">
+                <IconLanguages className="w-4 h-4" />
+                <span className="hidden sm:inline">{lang === 'zh' ? 'EN' : '中文'}</span>
+              </button>
+              <button onClick={() => setDarkMode(!darkMode)} className="p-1.5 sm:p-2 rounded border border-slate-300 dark:border-slate-700 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">
+                {darkMode ? <IconSun className="w-4 h-4" /> : <IconMoon className="w-4 h-4" />}
+              </button>
+            </div>
+          </header>
+
+          {/* Main Body */}
+          <div className="flex flex-1 overflow-hidden relative">
+            
+            {/* 行動版側邊欄遮罩 */}
+            {isSidebarOpen && (
+              <div className="fixed inset-0 bg-slate-900/60 z-30 lg:hidden backdrop-blur-sm transition-opacity" onClick={() => setIsSidebarOpen(false)} />
+            )}
+
+            {/* Sidebar (漢堡選單) */}
+            <aside className={`fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800 transform transition-transform duration-300 ease-in-out flex flex-col shadow-xl lg:shadow-none ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
+              <div className="h-14 flex items-center justify-between px-6 border-b border-slate-100 dark:border-slate-800 lg:hidden">
+                <span className="font-bold text-emerald-800 dark:text-emerald-500">Menu</span>
+                <button onClick={() => setIsSidebarOpen(false)} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+                  <IconX className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-4 py-6">
+                <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-4 px-3 flex justify-between items-center">
+                  <span>{lang === 'zh' ? '專案大綱 (Contents)' : 'Table of Contents'}</span>
+                  <span className="text-emerald-600 dark:text-emerald-500">{currentIndex + 1}/{courseData.length}</span>
+                </div>
+                <div className="space-y-1">
+                  {courseData.map((mod, idx) => (
+                    <button key={mod.id} onClick={() => { setCurrentIndex(idx); setIsSidebarOpen(false); scrollToTop(); }} 
+                      className={`w-full flex items-center px-3 py-2.5 rounded-lg transition-all text-left text-sm font-medium ${
+                        idx === currentIndex ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-200'
+                      }`}>
+                      <span className={`w-6 shrink-0 text-xs ${idx === currentIndex ? 'text-emerald-600 dark:text-emerald-500' : 'text-slate-400'}`}>
+                        {idx === 0 ? '00' : (idx < 10 ? `0${idx}` : idx)}
+                      </span>
+                      <span className="leading-snug">{t(mod.title)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </aside>
+
+            {/* Content Area */}
+            <main id="main-scroll-area" className="flex-1 overflow-y-auto scroll-smooth">
+              <div className="max-w-4xl mx-auto p-6 md:p-12 lg:py-16 pb-24">
+                
+                {/* Deep Dive Badge */}
+                <div className="mb-6 flex items-center justify-between">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold uppercase tracking-widest">
+                    {lang === 'zh' ? '部門深潛分析' : 'Deep Dive Analysis'}
+                  </div>
+                  <div className="text-xs font-bold text-slate-400 dark:text-slate-500 hidden sm:block">
+                    {lang === 'zh' ? '快捷鍵: 左右方向鍵切換' : 'Shortcut: Left/Right Arrow Keys'}
+                  </div>
+                </div>
+
+                {/* Title & Intro */}
+                <h1 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white mb-6 leading-tight tracking-tight">
+                  {t(currentModule.title)}
+                </h1>
+                
+                <p className="text-slate-700 dark:text-slate-300 leading-relaxed text-[1.1rem] font-serif mb-6">
+                  {t(currentModule.intro)}
+                </p>
+
+                {/* Key Takeaway (UX 升級 - 核心總結) */}
+                {currentModule.keyTakeaway && (
+                  <div className={`mb-12 border-l-4 p-5 rounded-r-xl shadow-sm flex items-start gap-4 ${darkMode ? 'bg-emerald-900/20 border-emerald-500' : 'bg-emerald-50 border-emerald-600'}`}>
+                    <IconZap className={`w-6 h-6 shrink-0 mt-0.5 ${darkMode ? 'text-emerald-400' : 'text-emerald-600'}`} />
+                    <div>
+                      <h4 className={`text-sm font-bold uppercase tracking-wider mb-1 ${darkMode ? 'text-emerald-400' : 'text-emerald-800'}`}>
+                        {lang === 'zh' ? '核心商業價值' : 'Key Takeaway'}
+                      </h4>
+                      <p className={`font-medium text-[1.05rem] leading-relaxed ${darkMode ? 'text-emerald-100' : 'text-emerald-900'}`}>
+                        {t(currentModule.keyTakeaway)}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Flashcards 學習區塊 */}
                 {currentModule.terminologies && currentModule.terminologies.length > 0 && (
                   <div className="mb-14">
                     <h3 className={`flex items-center gap-2 font-bold text-lg mb-6 ${darkMode ? 'text-indigo-400' : 'text-indigo-800'}`}>
@@ -688,7 +790,7 @@ const App = () => {
             <div className="flex items-center gap-4">
               <span>{lang === 'zh' ? '發布日期' : 'Date'}: 2026.02.27</span>
               <span className="hidden sm:inline">|</span>
-              <span className="hidden sm:inline">Version 3.0 (Single HTML SPA)</span>
+              <span className="hidden sm:inline">Version 4.0 (Full Content & UX Upgrades)</span>
               <span className="hidden md:inline">| © 2026 Enterprise AI Insight.</span>
             </div>
             <div>
